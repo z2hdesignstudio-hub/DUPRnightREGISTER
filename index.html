@@ -309,6 +309,7 @@ h1 .hl{color:var(--pink);}
   object-fit:contain;padding:5px;background:#fff;border:1px solid var(--glass-edge);
   box-shadow:0 4px 12px rgba(60,80,55,.16);}
 .tile.has-venue-logo .day,.tile.feat.has-venue-logo .tag{margin-right:56px;}
+.venue-badge.sq,.form-venue img.sq{border-radius:12px;}
 .venue-line{display:flex;align-items:flex-start;gap:5px;margin-top:4px;font-weight:800;font-size:.8rem;color:var(--ink);line-height:1.3;}
 .venue-line svg{flex:none;width:13px;height:13px;margin-top:2px;color:var(--ac,var(--pink));}
 .form-venue{display:flex;align-items:center;gap:12px;margin:-10px 0 22px;padding:12px 14px;border-radius:16px;
@@ -944,7 +945,7 @@ const VENUE_PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="current
 function venueOf(c){ return (c && c.venue && c.venue.name) ? c.venue : null; }
 // Only an uploaded image (data URL) or an https address is ever used as a logo.
 function venueLogoSrc(v){ const u=String((v&&v.logo)||''); return (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)||/^https:\/\/[^\s"'<>]+$/.test(u)) ? u : ''; }
-function venueBadge(c){ const v=venueOf(c), src=venueLogoSrc(v); return src ? `<img class="venue-badge" src="${esc(src)}" alt="${esc(v.name)}" title="${esc(v.name)}" onerror="this.remove()">` : ''; }
+function venueBadge(c){ const v=venueOf(c), src=venueLogoSrc(v); return src ? `<img class="venue-badge${v.shape==='square'?' sq':''}" src="${esc(src)}" alt="${esc(v.name)}" title="${esc(v.name)}" onerror="this.remove()">` : ''; }
 function venueLine(c){ const v=venueOf(c); return v ? `<div class="venue-line">${VENUE_PIN}<span>at ${esc(v.name)}${v.area?', '+esc(v.area):''}</span></div>` : ''; }
 // Reconstructs a human-readable tier rule string from raw tier fields
 // (the backend sends the raw values, not a pre-formatted label).
@@ -1351,7 +1352,7 @@ function openForm(key){
     `${dayAbbrev(c.dayName)}, ${c.date} · ${c.time}<br>${ruleText(c)}`;
   const v = venueOf(c), vsrc = venueLogoSrc(v);
   document.getElementById('formVenue').innerHTML = v
-    ? `${vsrc?`<img src="${esc(vsrc)}" alt="" onerror="this.remove()">`:''}<span>This event is played at <b>${esc(v.name)}</b>${v.area?', '+esc(v.area):''}.</span>`
+    ? `${vsrc?`<img${v.shape==='square'?' class="sq"':''} src="${esc(vsrc)}" alt="" onerror="this.remove()">`:''}<span>This event is played at <b>${esc(v.name)}</b>${v.area?', '+esc(v.area):''}.</span>`
     : '';
   buildFields(c);
   switchScreen('screenForm');
