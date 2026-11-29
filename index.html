@@ -664,8 +664,8 @@ const BACKEND_URL = "https://script.google.com/macros/s/AKfycbzeZaUXvfqsA1oVqwwn
 
 /* ============================================================
    DATA SOURCE SWITCH  (Phase 3 of the move to Supabase)
-   'sheets'   = Apps Script, exactly as before (the default for now)
-   'supabase' = read-only data from Supabase. If Supabase fails for any
+   'sheets'   = Apps Script, exactly as before
+   'supabase' = leaderboard, player list and live board from Supabase (the default now). If Supabase fails for any
                 reason the page quietly falls back to Apps Script.
    To test without affecting players, open the page with ?source=supabase
    (or ?source=sheets to force the old source).
@@ -673,7 +673,7 @@ const BACKEND_URL = "https://script.google.com/macros/s/AKfycbzeZaUXvfqsA1oVqwwn
    The publishable key below is meant to sit in a web page: it can only
    call the public read functions, every table is closed to it.
    ============================================================ */
-const DATA_SOURCE_DEFAULT = 'sheets';
+const DATA_SOURCE_DEFAULT = 'supabase';
 const SUPABASE_URL = 'https://neubnmwtxnsdzlhmvvkr.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_JCaPkfKq4nk5dqW_xYv9bw_EKs0JOau';
 const DATA_SOURCE = (()=>{
@@ -697,15 +697,22 @@ async function readData(sbFn, sbArgs, sheetUrl, signal){
   const res = await fetch(sheetUrl, signal?{signal:signal}:undefined);
   return await res.json();
 }
-// Small corner tag while testing, so it is obvious which source a page is showing.
-if(DATA_SOURCE==='supabase'){
+// Slot counts and the who-is-playing list must be live to the second (a player has just registered on the sheet),
+// while Supabase trails the sheet by up to 5 minutes. So these three (slots, who is playing, live board) always read Apps Script until registration
+// itself moves to Supabase (Phase 4).
+async function readLive(sheetUrl, signal){
+  const res = await fetch(sheetUrl, signal?{signal:signal}:undefined);
+  return await res.json();
+}
+// Small corner tag
+if(DATA_SOURCE==='supabase' && /[?&]source=/.test(location.search)){
   window.addEventListener('DOMContentLoaded',()=>{
     const t=document.createElement('div'); t.textContent='Data: Supabase (test)';
     t.style.cssText='position:fixed;left:10px;bottom:10px;z-index:99;font:700 11px Nunito,sans-serif;background:#1c2a1f;color:#a8d600;padding:5px 9px;border-radius:9px;opacity:.85;pointer-events:none';
     document.body.appendChild(t);
   });
 }
-// The live board reads live_board() on Supabase the same way (same JSON as ?action=live).
+// The live board also reads Apps Script: match scores must show within seconds, not after the next 5-minute sync.
 
 /* ============================================================
    FIREWORKS — Week 21 only (National Pickleball Day celebration).
@@ -973,7 +980,7 @@ async function loadSlots(){
   const ctrl = new AbortController();
   const timer = setTimeout(()=>ctrl.abort(), 20000);
   try{
-    const data = await readData('open_events', {}, BACKEND_URL, ctrl.signal);
+    const data = await readLive(BACKEND_URL, ctrl.signal);
     clearTimeout(timer);
     // The server answers with {ok:false,error} on failure - never render that as an empty page
     if(!data || data.ok===false || !data.categories) throw new Error((data&&data.error)||'Unexpected response from the server');
@@ -1307,8 +1314,7 @@ function closeWpDrawer(){
 async function fetchWhoPlaying(key){
   const body = document.getElementById('wpDrawerBody');
   try{
-    const data = await readData('who_playing', {p_week:WEEK, p_category:key},
-      BACKEND_URL+'?action=whoPlaying&week='+WEEK+'&category='+key);
+    const data = await readLive(BACKEND_URL+'?action=whoPlaying&week='+WEEK+'&category='+key);
     if(!data.ok){ body.innerHTML = '<div class="lb-empty">Could not load right now.</div>'; return; }
 
     const slotLine = `<div class="wp-slotcount"><b>${data.filled}</b> / ${data.limit} filled</div>`;
@@ -1813,7 +1819,7 @@ async function loadLive(){
   if(LIVE.busy) return; LIVE.busy=true;
   const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),15000);
   try{
-    const data=await readData('live_board',{},BACKEND_URL+'?action=live',ctrl.signal);
+    const data=await readLive(BACKEND_URL+'?action=live',ctrl.signal);
     if(!data||data.ok!==true) throw new Error((data&&data.error)||'No data');
     const first=!LIVE.data;
     // flag matches whose score or teams changed since the last poll
