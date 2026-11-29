@@ -304,6 +304,18 @@ h1 .hl{color:var(--pink);}
   font-size:.95rem;margin-bottom:14px;display:inline-flex;align-items:center;gap:6px;}
 .panel h2{font-family:'Fredoka',sans-serif;font-weight:600;font-size:1.5rem;}
 .panel .sched{color:var(--muted);font-weight:700;margin:6px 0 22px;line-height:1.5;}
+/* away venue: logo in the card corner, venue name under the time, notice on the form */
+.tile>.venue-badge{position:absolute;top:14px;right:14px;z-index:1;width:48px;height:48px;border-radius:50%;
+  object-fit:contain;padding:5px;background:#fff;border:1px solid var(--glass-edge);
+  box-shadow:0 4px 12px rgba(60,80,55,.16);}
+.tile.has-venue-logo .day,.tile.feat.has-venue-logo .tag{margin-right:56px;}
+.venue-line{display:flex;align-items:flex-start;gap:5px;margin-top:4px;font-weight:800;font-size:.8rem;color:var(--ink);line-height:1.3;}
+.venue-line svg{flex:none;width:13px;height:13px;margin-top:2px;color:var(--ac,var(--pink));}
+.form-venue{display:flex;align-items:center;gap:12px;margin:-10px 0 22px;padding:12px 14px;border-radius:16px;
+  background:rgba(255,255,255,.62);border:1px solid var(--glass-edge);font-weight:700;font-size:.9rem;line-height:1.4;}
+.form-venue img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:contain;padding:4px;background:#fff;border:1px solid var(--glass-edge);}
+.form-venue b{color:var(--pink);}
+.form-venue:empty{display:none;}
 .field{margin-bottom:18px;}
 .field label{display:block;font-weight:800;font-size:.92rem;margin-bottom:8px;color:var(--ink);}
 .field .opt{color:var(--muted);font-weight:600;font-size:.82rem;}
@@ -607,6 +619,7 @@ input[type=file]{display:none;}
       <button class="back" onclick="goSelect()">‹ Back to events</button>
       <h2 id="formTitle"></h2>
       <p class="sched" id="formSched"></p>
+      <div class="form-venue" id="formVenue"></div>
       <div id="formFields"></div>
       <p class="err" id="tierErr"></p>
       <button class="submit" id="submitBtn" disabled onclick="submitEntry()">Reserve my spot</button>
@@ -926,6 +939,13 @@ function isEventDone(cat){
 }
 // Short day abbreviation for card display, e.g. "monday" -> "Mon"
 function dayAbbrev(dayName){ return dayName ? (dayName.charAt(0).toUpperCase()+dayName.slice(1,3)) : ''; }
+/* ---- Away venue (set by admins in Website 2, this week only). Home nights at PickleBee show nothing extra. ---- */
+const VENUE_PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+function venueOf(c){ return (c && c.venue && c.venue.name) ? c.venue : null; }
+// Only an uploaded image (data URL) or an https address is ever used as a logo.
+function venueLogoSrc(v){ const u=String((v&&v.logo)||''); return (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)||/^https:\/\/[^\s"'<>]+$/.test(u)) ? u : ''; }
+function venueBadge(c){ const v=venueOf(c), src=venueLogoSrc(v); return src ? `<img class="venue-badge" src="${esc(src)}" alt="${esc(v.name)}" title="${esc(v.name)}" onerror="this.remove()">` : ''; }
+function venueLine(c){ const v=venueOf(c); return v ? `<div class="venue-line">${VENUE_PIN}<span>at ${esc(v.name)}${v.area?', '+esc(v.area):''}</span></div>` : ''; }
 // Reconstructs a human-readable tier rule string from raw tier fields
 // (the backend sends the raw values, not a pre-formatted label).
 function ruleText(cat){
@@ -1100,13 +1120,14 @@ function renderCards(){
   if(featKey){
     const c=cats[featKey];
     const tile=document.createElement('div');
-    tile.className='tile feat';
+    tile.className='tile feat'+(venueLogoSrc(venueOf(c))?' has-venue-logo':'');
     tile.setAttribute('data-accent',c.accent);
-    tile.innerHTML=`
+    tile.innerHTML=`${venueBadge(c)}
       <div>
         <div class="tag">Closing soonest</div>
         <div class="cat-name">${esc(c.label)}</div>
         <div class="time">${dayAbbrev(c.dayName)} · ${esc(c.date)} · ${esc(c.time)}</div>
+        ${venueLine(c)}
         <div class="countdown" id="featCountdown" data-lock="${esc(c.lockAt)}"></div>
         <div class="note">Registration locks 90 minutes before start</div>
       </div>
@@ -1131,13 +1152,13 @@ function renderCards(){
     const locked = isLocked(c);
     const full = left <= 0;
     const card = document.createElement('div');
-    card.className = 'tile cat' + (locked ? ' full is-locked' : full ? ' full is-full' : '');
+    card.className = 'tile cat' + (locked ? ' full is-locked' : full ? ' full is-full' : '') + (venueLogoSrc(venueOf(c)) ? ' has-venue-logo' : '');
     card.setAttribute('data-accent', c.accent);
     const dayNum = parseInt(c.date,10);
-    card.innerHTML = `
+    card.innerHTML = `${venueBadge(c)}
       <div class="day">
         <div class="date"><b>${isNaN(dayNum)?'':dayNum}</b><span>${dayAbbrev(c.dayName).toUpperCase()}</span></div>
-        <div><div class="cat-name">${esc(c.label)}</div><div class="time">${esc(c.time)}</div></div>
+        <div><div class="cat-name">${esc(c.label)}</div><div class="time">${esc(c.time)}</div>${venueLine(c)}</div>
       </div>
       <div class="rule">${esc(ruleText(c))}</div>
       ${locked ? '<div class="full-msg">See you next week!</div>'
@@ -1328,6 +1349,10 @@ function openForm(key){
   document.getElementById('formTitle').textContent = c.label;
   document.getElementById('formSched').innerHTML =
     `${dayAbbrev(c.dayName)}, ${c.date} · ${c.time}<br>${ruleText(c)}`;
+  const v = venueOf(c), vsrc = venueLogoSrc(v);
+  document.getElementById('formVenue').innerHTML = v
+    ? `${vsrc?`<img src="${esc(vsrc)}" alt="" onerror="this.remove()">`:''}<span>This event is played at <b>${esc(v.name)}</b>${v.area?', '+esc(v.area):''}.</span>`
+    : '';
   buildFields(c);
   switchScreen('screenForm');
   validate();
