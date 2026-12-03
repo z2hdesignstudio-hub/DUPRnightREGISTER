@@ -340,6 +340,36 @@ h1 .hl{color:var(--pink);}
 .pl-retry{margin-top:10px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:.9rem;border:1px solid var(--glass-edge);background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;color:var(--ink);}
 @media (max-width:420px){ .pl-name{font-size:1.3rem;} .pl-stat .v{font-size:1.35rem;} }
 
+/* ---------- CONNECT WITH DUPR ---------- */
+.sso-box{margin:0 0 12px;}
+.sso-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:.95rem;
+  border:none;border-radius:var(--r-sm);padding:12px 18px;min-height:44px;cursor:pointer;color:var(--ink);
+  background:linear-gradient(180deg,var(--lime),var(--lime-deep));box-shadow:0 6px 16px rgba(139,184,0,.32),inset 0 1px 0 rgba(255,255,255,.5);}
+.sso-btn:hover{transform:translateY(-1px);} .sso-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.sso-btn.ghost{background:rgba(255,255,255,.7);box-shadow:none;border:1px solid var(--glass-edge);}
+.sso-btn:focus-visible,.sso-link:focus-visible,.sso-x:focus-visible{outline:3px solid rgba(18,204,204,.6);outline-offset:2px;}
+.sso-hint{font-weight:700;font-size:.8rem;color:var(--muted);margin-top:8px;line-height:1.45;}
+.sso-on{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:var(--r-sm);background:rgba(168,214,0,.2);border:1px solid rgba(139,184,0,.4);font-weight:800;font-size:.88rem;}
+.sso-on b{font-family:'Fredoka',sans-serif;font-weight:600;}
+.sso-link{background:none;border:none;color:#0aa8a8;font-family:'Nunito',sans-serif;font-weight:800;font-size:.82rem;cursor:pointer;text-decoration:underline;padding:4px 2px;}
+input.sso-locked{background:rgba(168,214,0,.16) !important;font-weight:800;}
+#ssoModal{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,42,31,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+#ssoModal.show{display:flex;}
+.sso-sheet{width:100%;max-width:460px;max-height:94vh;display:flex;flex-direction:column;border-radius:var(--r);background:rgba(244,248,243,.96);
+  border:1px solid var(--glass-edge);box-shadow:0 24px 60px rgba(28,42,31,.3);overflow:hidden;}
+.sso-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(28,42,31,.08);}
+.sso-top h2{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.15rem;}
+.sso-x{border:1px solid var(--glass-edge);background:rgba(255,255,255,.7);border-radius:12px;padding:7px 13px;min-height:40px;cursor:pointer;font-family:'Fredoka',sans-serif;font-weight:600;font-size:.9rem;color:var(--muted);}
+.sso-body{padding:16px 18px 18px;overflow-y:auto;}
+.sso-body p{font-weight:700;font-size:.9rem;line-height:1.5;margin-bottom:10px;}
+.sso-frame{width:100%;height:min(520px,62vh);border:1px solid var(--glass-edge);border-radius:var(--r-sm);background:#fff;display:block;}
+.sso-note{font-weight:700;font-size:.78rem;color:var(--muted);line-height:1.45;margin-top:12px;}
+.sso-msg{padding:12px 14px;border-radius:var(--r-sm);font-weight:800;font-size:.9rem;line-height:1.45;margin-bottom:12px;}
+.sso-msg.ok{background:rgba(168,214,0,.22);} .sso-msg.bad{background:#ffe1ef;color:#8a0f4a;}
+.sso-spin{display:inline-block;width:16px;height:16px;border:3px solid rgba(28,42,31,.15);border-top-color:var(--cyan);border-radius:50%;animation:ssoSpin .7s linear infinite;vertical-align:-3px;margin-right:8px;}
+@keyframes ssoSpin{to{transform:rotate(360deg);}}
+@media (max-width:520px){ #ssoModal{padding:0;align-items:flex-end;} .sso-sheet{max-width:none;max-height:96vh;border-radius:var(--r) var(--r) 0 0;} .sso-frame{height:min(520px,66vh);} }
+
 /* ---------- REGISTRATION FORM (glass panel) ---------- */
 .panel.tile{max-width:720px;width:100%;margin:8px auto 0;padding:28px 24px;overflow:visible;}
 .back{background:none;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;color:#0aa8a8;
@@ -1427,6 +1457,139 @@ async function reloadWhoPlaying(){
 }
 
 /* ============================================================
+   CONNECT WITH DUPR (SSO). Shown only when the dupr-connect function reports that it is switched on, so until DUPR
+   approves us nothing on this page changes. The DUPR sign-in runs in DUPR's own iframe; its message carries tokens, which go
+   straight to our function and are never kept on this page. The function asks DUPR who the tokens belong to, so the DUPR ID
+   it fills in is verified. Two entry points: the registration form and the player profile.
+   ============================================================ */
+const SSO={cfg:null,ctx:null,mode:'connect',busy:false,from:null,prevOverflow:'',connected:false};
+function ssoFn(body){
+  return fetch(SUPABASE_URL+'/functions/v1/dupr-connect',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify(body)})
+    .then(async r=>{ let j={}; try{ j=await r.json(); }catch(e){} return {ok:r.ok,status:r.status,body:j||{}}; });
+}
+function ssoOn(){ return !!(SSO.cfg&&SSO.cfg.configured); }
+async function ssoLoadConfig(){
+  try{
+    const r=await ssoFn({action:'config'}); const c=r.body;
+    let good=false;
+    if(r.ok&&c&&c.configured===true&&typeof c.iframeUrl==='string'&&typeof c.messageOrigin==='string'){
+      try{ const u=new URL(c.iframeUrl); good=u.protocol==='https:'&&u.origin===c.messageOrigin; }catch(e){}
+    }
+    SSO.cfg=good?c:{configured:false};
+  }catch(e){ SSO.cfg={configured:false}; }
+  renderDuprConnect(); renderPlayerConnect();
+}
+
+/* ---- registration form ---- */
+function renderDuprConnect(){
+  const box=document.getElementById('duprConnectBox'); if(!box) return;
+  if(!ssoOn()){ box.innerHTML=''; return; }
+  if(form._duprVerified){
+    box.innerHTML='<div class="sso-on"><span><b>Connected with DUPR</b> as '+esc(form.duprId)+'</span><button type="button" class="sso-link" onclick="ssoUnlockForm()">Use a different account</button></div>';
+  }else{
+    box.innerHTML='<button type="button" class="sso-btn" onclick="ssoOpen(\'form\',this)">Connect with DUPR</button><div class="sso-hint">Fills in your verified DUPR ID and rating. Or type them in below.</div>';
+  }
+}
+function ssoFillForm(r){
+  const c=(slots.categories||{})[current]; if(!c||!r||!r.duprId) return;
+  const idInput=document.getElementById('duprIdInput'), email=document.getElementById('duprEmailInput');
+  const tog=document.getElementById('noDuprIdToggle'), rate=document.getElementById('duprRatingInput');
+  if(tog){ tog.checked=false; const lab=tog.closest('.dupr-toggle-label'); if(lab) lab.style.setProperty('display','none','important'); }
+  if(email){ email.style.display='none'; email.value=''; form.duprEmail=''; }
+  if(idInput){ idInput.style.display='block'; idInput.value=r.duprId; idInput.readOnly=true; idInput.classList.add('sso-locked'); }
+  const hint=idInput&&idInput.parentElement.querySelector('.dupr-hint'); if(hint) hint.style.display='none';
+  form.duprId=r.duprId; form._duprVerified=true;
+  const v=c.type==='singles'?(r.ratings&&r.ratings.singles):(r.ratings&&r.ratings.doubles);
+  if(rate&&v){ rate.value=Number(v).toFixed(3); form.dupr=rate.value; }
+  validate(); renderDuprConnect();
+}
+function ssoUnlockForm(){
+  const idInput=document.getElementById('duprIdInput'), tog=document.getElementById('noDuprIdToggle');
+  if(idInput){ idInput.readOnly=false; idInput.value=''; idInput.classList.remove('sso-locked'); }
+  if(tog){ const lab=tog.closest('.dupr-toggle-label'); if(lab) lab.style.removeProperty('display'); }
+  const hint=idInput&&idInput.parentElement.querySelector('.dupr-hint'); if(hint) hint.style.display='';
+  form.duprId=''; form._duprVerified=false; validate(); renderDuprConnect();
+}
+
+/* ---- player profile ---- */
+function renderPlayerConnect(){
+  const box=document.getElementById('plConnect'); if(!box) return;
+  if(!ssoOn()){ box.innerHTML=''; return; }
+  box.innerHTML='<div class="sso-hint" style="margin:0 0 10px">Is this you? Connect your DUPR account to show your verified rating here.</div>'
+    +'<button type="button" class="sso-btn" onclick="ssoOpen(\'profile\',this)">Connect with DUPR</button>';
+}
+
+/* ---- the sign-in window ---- */
+function ssoOpen(ctx,fromEl,mode){
+  if(!ssoOn()) return;
+  const m=document.getElementById('ssoModal');
+  if(!m.classList.contains('show')) SSO.prevOverflow=document.body.style.overflow;
+  SSO.ctx=ctx; SSO.mode=mode||'connect'; SSO.from=fromEl||SSO.from; SSO.busy=false; SSO.connected=false;
+  ssoShowSignIn();
+  m.classList.add('show'); document.body.style.overflow='hidden';
+  setTimeout(()=>{ const x=document.getElementById('ssoClose'); if(x) x.focus(); },50);
+}
+function ssoClose(){
+  const m=document.getElementById('ssoModal'); if(!m.classList.contains('show')) return;
+  m.classList.remove('show'); document.getElementById('ssoBody').innerHTML='';
+  document.body.style.overflow=SSO.prevOverflow||'';
+  const refresh=SSO.connected&&SSO.ctx==='profile'; SSO.connected=false; SSO.busy=false;
+  if(refresh&&document.getElementById('plDrawer').classList.contains('open')) loadPlayer();
+  if(SSO.from&&document.body.contains(SSO.from)){ try{ SSO.from.focus(); }catch(e){} }
+}
+function ssoShowSignIn(){
+  const disc=SSO.mode==='disconnect';
+  document.getElementById('ssoTitle').textContent=disc?'Disconnect from DUPR':'Connect with DUPR';
+  const body=document.getElementById('ssoBody');
+  body.innerHTML='<p>'+(disc?'Sign in with DUPR to confirm it is you. We will stop using your DUPR rating and delete the sign-in we hold.':'Sign in with your DUPR account in the window below.')+'</p>'
+    +'<iframe class="sso-frame" id="ssoFrame" title="DUPR sign in" allow="payment" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+    +'<div class="sso-note">'+(disc?'':'PickleBee by 71 will see your DUPR ID, rating and, if you choose to share it, your name. You can disconnect at any time. ')+'Your DUPR password is entered only on DUPR\'s own page.</div>'
+    +'<button type="button" class="sso-link" id="ssoSwitch" onclick="ssoSwitchMode()">'+(disc?'Back to connect':'Disconnect my account instead')+'</button>';
+  document.getElementById('ssoFrame').src=SSO.cfg.iframeUrl;
+}
+function ssoSwitchMode(){ SSO.mode=SSO.mode==='disconnect'?'connect':'disconnect'; ssoShowSignIn(); }
+function ssoShowBusy(text){ document.getElementById('ssoBody').innerHTML='<p><span class="sso-spin"></span>'+esc(text)+'</p>'; }
+function ssoShowMsg(kind,text,buttons){
+  document.getElementById('ssoBody').innerHTML='<div class="sso-msg '+kind+'" role="'+(kind==='bad'?'alert':'status')+'">'+esc(text)+'</div>'+(buttons||'');
+  const b=document.getElementById('ssoBody').querySelector('button'); if(b) b.focus();
+}
+window.addEventListener('message',ev=>{
+  const m=document.getElementById('ssoModal');
+  if(!m||!m.classList.contains('show')||SSO.busy||!ssoOn()) return;
+  if(ev.origin!==SSO.cfg.messageOrigin) return;
+  const fr=document.getElementById('ssoFrame'); if(!fr||ev.source!==fr.contentWindow) return;
+  let d=ev.data; if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){ return; } }
+  if(!d||typeof d!=='object') return;
+  const inner=(d.data&&typeof d.data==='object')?d.data:d;
+  const ut=inner.userToken||inner.accessToken; if(typeof ut!=='string'||ut.length<20) return;
+  ssoSubmit({userToken:ut,refreshToken:typeof inner.refreshToken==='string'?inner.refreshToken:undefined,duprId:typeof inner.duprId==='string'?inner.duprId:undefined});
+},false);
+async function ssoSubmit(tok){
+  SSO.busy=true; const mode=SSO.mode;
+  ssoShowBusy(mode==='disconnect'?'Disconnecting…':'Connecting…');
+  const retry='<button type="button" class="sso-btn" onclick="ssoOpen(SSO.ctx,SSO.from,SSO.mode)">Try again</button> <button type="button" class="sso-btn ghost" onclick="ssoClose()">Close</button>';
+  let r;
+  try{ r=await ssoFn(Object.assign({action:mode},tok)); }catch(e){ r=null; }
+  tok=null;
+  if(!r){ ssoShowMsg('bad','Could not reach the server. Check your connection and try again.',retry); return; }
+  if(!r.ok||!r.body||r.body.ok!==true){
+    const e=r.body&&r.body.error; ssoShowMsg('bad',typeof e==='string'&&e?e:'Something went wrong. Please try again.',r.status===403||r.status===501?'<button type="button" class="sso-btn ghost" onclick="ssoClose()">Close</button>':retry); return;
+  }
+  const done='<button type="button" class="sso-btn" onclick="ssoClose()">'+(SSO.ctx==='form'&&mode==='connect'?'Continue':'Done')+'</button>';
+  if(mode==='disconnect'){
+    ssoShowMsg('ok',r.body.disconnected?'Disconnected. We no longer use your DUPR rating, and the sign-in we held has been deleted.':'We did not have a connection for that DUPR account.',done);
+    return;
+  }
+  SSO.connected=true;
+  if(SSO.ctx==='form') ssoFillForm(r.body);
+  const who=r.body.matched&&r.body.name?', '+r.body.name:'';
+  ssoShowMsg('ok',r.body.matched
+    ?'You are connected'+who+(SSO.ctx==='form'?'. Your DUPR ID and rating are filled in below.':'. Your verified DUPR rating now shows on your profile.')
+    :'You are connected. Your DUPR account will be linked to your player record once you register for a DNL event with this DUPR ID.',done);
+}
+document.addEventListener('click',e=>{ if(e.target&&e.target.id==='ssoModal') ssoClose(); });
+
+/* ============================================================
    PLAYER PROFILE: opens from a name in HIVE Rankings.
    Reads player_profile_public() on Supabase (always, even while the rest of
    the page still reads the sheet). Ratings: the verified DUPR rating once a
@@ -1463,13 +1626,18 @@ function closePlayer(){
   if(!rankOpen) document.body.style.overflow='';
   if(PL.from&&document.body.contains(PL.from)){ try{ PL.from.focus(); }catch(e){} }
 }
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('plDrawer')&&document.getElementById('plDrawer').classList.contains('open')){ e.stopPropagation(); closePlayer(); } },true);
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const sm=document.getElementById('ssoModal');
+  if(sm&&sm.classList.contains('show')){ e.stopImmediatePropagation(); ssoClose(); return; }
+  if(document.getElementById('plDrawer')&&document.getElementById('plDrawer').classList.contains('open')){ e.stopPropagation(); closePlayer(); }
+},true);
 async function loadPlayer(){
   const my=++PL.seq, body=document.getElementById('plBody');
   try{
     const data=await sbRpc('player_profile_public',{p_name:PL.name,p_gender:PL.gender||null});
     if(my!==PL.seq) return;
-    body.innerHTML=plHtml(data);
+    body.innerHTML=plHtml(data); renderPlayerConnect();
   }catch(e){
     if(my!==PL.seq) return;
     const m=String((e&&e.message)||'');
@@ -1525,7 +1693,7 @@ function plHtml(p){
   } else h+='<div class="pl-empty">Standings are being updated. Check back soon.</div>';
   h+='</div>';
   const connected=p.rating&&p.rating.source==='dupr';
-  h+='<div class="pl-sec"><h3>DUPR rating<span class="pl-badge '+(connected?'ok':'self')+'">'+(connected?'Connected with DUPR':(p.rating&&p.rating.source?'Self-reported':'Not connected'))+'</span></h3>'+plRatingHtml(p.rating)+'</div>';
+  h+='<div class="pl-sec"><h3>DUPR rating<span class="pl-badge '+(connected?'ok':'self')+'">'+(connected?'Connected with DUPR':(p.rating&&p.rating.source?'Self-reported':'Not connected'))+'</span></h3>'+plRatingHtml(p.rating)+(connected?'':'<div class="sso-box" id="plConnect" style="margin-top:12px"></div>')+'</div>';
   if(connected) h+='<div class="pl-sec"><h3>Rating trend</h3>'+plChart(p.trend)+'</div>';
   h+='<div class="pl-sec"><h3>Recent matches<small>latest '+esc((p.recent||[]).length)+'</small></h3>';
   if(!(p.recent||[]).length) h+='<div class="pl-empty">No completed matches yet this season.</div>';
@@ -1584,10 +1752,11 @@ function buildFields(c){
     </div>
     <div class="field">
       <label>${duprLabel}</label>
-      <input type="number" step="0.001" placeholder="e.g. ${ex}" onkeydown="enterNext(event,this)" oninput="setVal('dupr',this.value)">
+      <input type="number" step="0.001" id="duprRatingInput" placeholder="e.g. ${ex}" onkeydown="enterNext(event,this)" oninput="setVal('dupr',this.value)">
     </div>
     <div class="field">
       <label>Your DUPR ID</label>
+      <div class="sso-box" id="duprConnectBox"></div>
       <input type="text" id="duprIdInput" placeholder="e.g. 1234567890" onkeydown="enterNext(event,this)" oninput="setVal('duprId',this.value)">
       <input type="email" id="duprEmailInput" placeholder="your@email.com" style="display:none;" onkeydown="enterNext(event,this)" oninput="setVal('duprEmail',this.value)">
       <div class="dupr-hint">Find this in the DUPR app under your profile.</div>
@@ -1654,6 +1823,7 @@ function buildFields(c){
       </label>
     </div>`;
   box.innerHTML = html;
+  renderDuprConnect();
   if(c.femaleOnly){ form.gender='F'; if(c.type!=='singles') form.partnerGender='F'; } // women only: locked to Female
 }
 
@@ -1781,6 +1951,7 @@ function applyRememberedDuprIdentity(who,identity){
   const toggle=document.getElementById(who==='main'?'noDuprIdToggle':'noPartnerDuprIdToggle');
   const idKey=who==='main'?'duprId':'partnerDuprId';
   const emailKey=who==='main'?'duprEmail':'partnerDuprEmail';
+  if(form._duprVerified&&who==='main') return; // a verified DUPR ID is never replaced
   if(!identity) return; // nothing remembered — leave fields as the admin left them
   if(identity.indexOf('email:')===0){
     const email=identity.slice(6);
@@ -2237,6 +2408,7 @@ liveSchedule();
 liveFromHash();
 loadLeaderboard();
 loadPlayerDirectory();
+ssoLoadConfig();
 </script>
 <!-- Mobile leaderboard drawer -->
 <div class="lb-drawer-overlay" id="lbDrawerOverlay" onclick="closeLbDrawer()"></div>
@@ -2273,6 +2445,13 @@ loadPlayerDirectory();
     <button class="lb-drawer-close pl-close" id="plClose" type="button" onclick="closePlayer()">Close</button>
   </div>
   <div class="lb-drawer-body pl-body" id="plBody"></div>
+</div>
+<!-- Connect with DUPR window -->
+<div id="ssoModal" role="dialog" aria-modal="true" aria-labelledby="ssoTitle">
+  <div class="sso-sheet">
+    <div class="sso-top"><h2 id="ssoTitle">Connect with DUPR</h2><button type="button" class="sso-x" id="ssoClose" onclick="ssoClose()">Close</button></div>
+    <div class="sso-body" id="ssoBody"></div>
+  </div>
 </div>
 </body>
 </html>
