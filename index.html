@@ -298,6 +298,48 @@ h1 .hl{color:var(--pink);}
 .lb-pts{font-family:'Fredoka',sans-serif;font-weight:600;font-size:.88rem;color:var(--muted);white-space:nowrap;margin-left:6px;}
 .lb-sep{height:2px;background:linear-gradient(90deg,transparent,rgba(28,42,31,.14),transparent);padding:0 !important;border-bottom:none !important;margin:6px 0;pointer-events:none;}
 
+/* ---------- PLAYER PROFILE (opens from the rankings) ---------- */
+.lb-list li[data-pname]{cursor:pointer;border-radius:10px;transition:background .12s ease;}
+.lb-list li[data-pname]:hover{background:rgba(255,255,255,.7);}
+.lb-list li[data-pname]:focus-visible,.pl-close:focus-visible,.pl-retry:focus-visible{outline:3px solid rgba(18,204,204,.6);outline-offset:2px;}
+.lb-list li[data-pname] .lb-name::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.55;vertical-align:1px;}
+.lb-tap-hint{font-weight:700;font-size:.82rem;color:var(--muted);margin:-4px 0 12px;}
+#plDrawerOverlay{z-index:100;}
+#plDrawer{z-index:101;}
+.pl-body{padding-bottom:36px;}
+.pl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.pl-name{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.5rem;line-height:1.15;overflow-wrap:anywhere;}
+.pl-group{font-family:'Fredoka',sans-serif;font-weight:600;font-size:.8rem;padding:3px 11px;border-radius:99px;color:#fff;}
+.pl-group.q{background:var(--pink);} .pl-group.k{background:#0aa8a8;}
+.pl-sub{font-weight:700;font-size:.88rem;color:var(--muted);margin-bottom:16px;}
+.pl-sec{margin-top:20px;}
+.pl-sec h3{font-family:'Fredoka',sans-serif;font-weight:600;font-size:1rem;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid rgba(28,42,31,.08);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.pl-sec h3 small{font-family:'Nunito',sans-serif;font-weight:700;font-size:.75rem;color:var(--muted);}
+.pl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.pl-stat{background:rgba(255,255,255,.62);border:1px solid var(--glass-edge);border-radius:var(--r-sm);padding:12px 14px;}
+.pl-stat .v{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.55rem;line-height:1.1;}
+.pl-stat .v small{font-size:.8rem;font-weight:600;color:var(--muted);}
+.pl-stat .l{font-weight:800;font-size:.76rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+.pl-stat .n{font-weight:700;font-size:.78rem;color:var(--muted);margin-top:2px;}
+.pl-badge{display:inline-block;font-family:'Fredoka',sans-serif;font-weight:600;font-size:.74rem;padding:3px 10px;border-radius:99px;}
+.pl-badge.ok{background:var(--lime);color:var(--ink);} .pl-badge.self{background:rgba(255,143,0,.18);color:#9a5600;}
+.pl-note{font-weight:700;font-size:.82rem;color:var(--muted);line-height:1.45;margin-top:10px;}
+.pl-empty{font-weight:700;font-size:.9rem;color:var(--muted);padding:6px 0;}
+.pl-chart{background:rgba(255,255,255,.62);border:1px solid var(--glass-edge);border-radius:var(--r-sm);padding:10px 8px 6px;}
+.pl-chart svg{display:block;width:100%;height:auto;}
+.pl-legend{display:flex;gap:16px;flex-wrap:wrap;font-weight:800;font-size:.78rem;color:var(--muted);padding:2px 8px 6px;}
+.pl-legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px;}
+.pl-legend i.d{border-top-style:dashed;}
+.pl-match{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(28,42,31,.07);}
+.pl-match:last-child{border-bottom:none;}
+.pl-res{font-family:'Fredoka',sans-serif;font-weight:700;font-size:.85rem;width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;}
+.pl-res.w{background:var(--lime);color:var(--ink);} .pl-res.l{background:rgba(0,0,0,.07);color:var(--muted);}
+.pl-m1{font-weight:800;font-size:.9rem;line-height:1.3;overflow-wrap:anywhere;}
+.pl-m2{font-weight:700;font-size:.8rem;color:var(--muted);line-height:1.35;overflow-wrap:anywhere;}
+.pl-sc{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.05rem;white-space:nowrap;}
+.pl-retry{margin-top:10px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:.9rem;border:1px solid var(--glass-edge);background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer;color:var(--ink);}
+@media (max-width:420px){ .pl-name{font-size:1.3rem;} .pl-stat .v{font-size:1.35rem;} }
+
 /* ---------- REGISTRATION FORM (glass panel) ---------- */
 .panel.tile{max-width:720px;width:100%;margin:8px auto 0;padding:28px 24px;overflow:visible;}
 .back{background:none;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;color:#0aa8a8;
@@ -1261,9 +1303,9 @@ function renderLeaderboard(data){
       if(!players.length) return '<div class="lb-empty">No rankings yet.</div>';
       const items = players.map((p,i)=>{
         const sep = i===cutoff ? '<li class="lb-sep" aria-hidden="true"></li>' : '';
-        return sep+`<li data-name="${p.name.toLowerCase()}">
+        return sep+`<li data-name="${esc(p.name.toLowerCase())}" data-pname="${esc(p.name)}" data-pgender="${esc(p.gender||'')}" role="button" tabindex="0" onclick="openPlayerFromRow(this)" onkeydown="plKey(event,this)">
           <span class="lb-rank ${ri(i+1)}">${i+1}</span>
-          <span class="lb-name">${p.name}</span>
+          <span class="lb-name">${esc(p.name)}</span>
           <span class="lb-pts">${p.points}</span>
         </li>`;
       }).join('');
@@ -1284,7 +1326,7 @@ function renderLeaderboard(data){
       <div class="lb-cta-pill">CLICK HERE TO VIEW YOUR RANK!</div>`;
     drawerContent = `<div class="lb-search-wrap">
       <input class="lb-search" type="text" placeholder="Search your name…" oninput="filterLbSearch(this.value)">
-    </div>${rankingsHtml}`;
+    </div><div class="lb-tap-hint">Tap a name to see that player's profile.</div>${rankingsHtml}`;
   }
 
   const wkLabel = weekLabelFor(wk);
@@ -1369,7 +1411,7 @@ async function fetchWhoPlaying(key){
       return;
     }
     const items = data.names.map((n,i)=>
-      `<li><span class="wp-num">${i+1}.</span>${n}</li>`).join('');
+      `<li><span class="wp-num">${i+1}.</span>${esc(n)}</li>`).join('');
     body.innerHTML = slotLine + `<ul class="wp-list">${items}</ul>`;
   }catch(e){
     body.innerHTML = '<div class="lb-empty">Network error — tap Reload to try again.</div>';
@@ -1382,6 +1424,121 @@ async function reloadWhoPlaying(){
   btn.classList.add('spin');
   await fetchWhoPlaying(_wpCurrentKey);
   setTimeout(()=>btn.classList.remove('spin'),650);
+}
+
+/* ============================================================
+   PLAYER PROFILE: opens from a name in HIVE Rankings.
+   Reads player_profile_public() on Supabase (always, even while the rest of
+   the page still reads the sheet). Ratings: the verified DUPR rating once a
+   player has connected with DUPR, otherwise the singles rating from their
+   latest registration, labelled as self-reported.
+   ============================================================ */
+const PL={seq:0,from:null,name:'',gender:''};
+const PL_STAGE={group:'Pool play',qf:'Quarter-final',sf:'Semi-final',final:'Final',consolation:'Consolation'};
+function plRating(n){ const v=Number(n); return isFinite(v)&&v>0?v.toFixed(3):null; }
+function plDate(iso){ const d=new Date(iso); return isNaN(d.getTime())?'':d.toLocaleDateString('en-GB',{timeZone:'Asia/Colombo',day:'numeric',month:'short',year:'numeric'}); }
+function plShortDate(iso){ const d=new Date(iso); return isNaN(d.getTime())?'':d.toLocaleDateString('en-GB',{timeZone:'Asia/Colombo',day:'numeric',month:'short'}); }
+function openPlayerFromRow(li){ openPlayer(li.getAttribute('data-pname'), li.getAttribute('data-pgender'), li); }
+function plKey(e,li){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openPlayerFromRow(li); } }
+function openPlayer(name,gender,fromEl){
+  PL.name=name||''; PL.gender=gender||''; PL.from=fromEl||null;
+    document.getElementById('plBody').innerHTML='<div class="pl-empty">Loading…</div>';
+  document.getElementById('plDrawer').classList.add('open');
+  document.getElementById('plDrawerOverlay').classList.add('show');
+  document.body.style.overflow='hidden';
+  const drawer=document.getElementById('plDrawer'); let _ty=0;
+  drawer._tsStart=e=>{ _ty=e.touches[0].clientY; };
+  drawer._tsEnd=e=>{ if(e.changedTouches[0].clientY-_ty>70 && document.getElementById('plBody').scrollTop<=0) closePlayer(); };
+  drawer.addEventListener('touchstart',drawer._tsStart,{passive:true});
+  drawer.addEventListener('touchend',drawer._tsEnd,{passive:true});
+  setTimeout(()=>{ const c=document.getElementById('plClose'); if(c) c.focus(); },60);
+  loadPlayer();
+}
+function closePlayer(){
+  const drawer=document.getElementById('plDrawer'); PL.seq++;
+  drawer.classList.remove('open');
+  document.getElementById('plDrawerOverlay').classList.remove('show');
+  drawer.removeEventListener('touchstart',drawer._tsStart); drawer.removeEventListener('touchend',drawer._tsEnd);
+  const rankOpen=document.getElementById('lbDrawer').classList.contains('open');
+  if(!rankOpen) document.body.style.overflow='';
+  if(PL.from&&document.body.contains(PL.from)){ try{ PL.from.focus(); }catch(e){} }
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('plDrawer')&&document.getElementById('plDrawer').classList.contains('open')){ e.stopPropagation(); closePlayer(); } },true);
+async function loadPlayer(){
+  const my=++PL.seq, body=document.getElementById('plBody');
+  try{
+    const data=await sbRpc('player_profile_public',{p_name:PL.name,p_gender:PL.gender||null});
+    if(my!==PL.seq) return;
+    body.innerHTML=plHtml(data);
+  }catch(e){
+    if(my!==PL.seq) return;
+    const m=String((e&&e.message)||'');
+    const text = /not found/.test(m) ? 'We could not find a profile for this player.'
+      : /ambiguous/.test(m) ? 'More than one player shares this name, so a profile cannot be shown yet.'
+      : 'Could not load this profile right now.';
+    body.innerHTML='<div class="pl-empty">'+esc(text)+'</div>'+(/not found|ambiguous/.test(m)?'':'<button type="button" class="pl-retry" onclick="loadPlayer()">Try again</button>');
+  }
+}
+function plStat(v,l,n){ return '<div class="pl-stat"><div class="v">'+v+'</div><div class="l">'+esc(l)+'</div>'+(n?'<div class="n">'+n+'</div>':'')+'</div>'; }
+function plRatingHtml(r){
+  if(!r||!r.source) return '<div class="pl-empty">No rating on file yet.</div>';
+  const rel=v=>{ const n=Number(v); return isFinite(n)&&n>0?'Reliability '+Math.round(n)+'%':''; };
+  if(r.source==='dupr'){
+    const s=plRating(r.singles), d=plRating(r.doubles);
+    return '<div class="pl-grid">'+plStat(s||'<small>No rating yet</small>','Singles',s?esc(rel(r.singlesReliability)):'')
+      +plStat(d||'<small>No rating yet</small>','Doubles',d?esc(rel(r.doublesReliability)):'')+'</div>'
+      +'<div class="pl-note">Verified by DUPR'+(r.updated?', updated '+esc(plDate(r.updated)):'')+'.</div>';
+  }
+  const s=plRating(r.singles);
+  return '<div class="pl-grid">'+plStat(s,'Singles','Self-reported at registration')+plStat('<small>Not shown</small>','Doubles','')+'</div>'
+    +'<div class="pl-note">This rating was entered at registration. A verified DUPR rating, with doubles, appears once this player connects with DUPR.</div>';
+}
+function plChart(trend){
+  const pts=(trend||[]).map(t=>({t:new Date(t.at).getTime(),s:Number(t.s)||null,d:Number(t.d)||null})).filter(p=>isFinite(p.t));
+  const S=pts.filter(p=>p.s), D=pts.filter(p=>p.d);
+  if(S.length<2&&D.length<2) return '<div class="pl-empty">The trend builds up as DUPR sends rating updates.</div>';
+  const all=S.concat(D), W=320, H=150, L=40, R=12, T=12, B=26;
+  const t0=Math.min(...all.map(p=>p.t)), t1=Math.max(...all.map(p=>p.t));
+  let lo=Math.min(...all.map(p=>p.s||p.d)), hi=Math.max(...all.map(p=>p.s||p.d));
+  all.forEach(p=>{ if(p.s){lo=Math.min(lo,p.s);hi=Math.max(hi,p.s);} if(p.d){lo=Math.min(lo,p.d);hi=Math.max(hi,p.d);} });
+  const pad=Math.max(.05,(hi-lo)*.15); lo=Math.max(0,lo-pad); hi=hi+pad;
+  const x=t=>L+(t1===t0?(W-L-R)/2:(t-t0)/(t1-t0)*(W-L-R)), y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  const line=(arr,key,col,dash)=>arr.length<2?'':'<polyline fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"'+(dash?' stroke-dasharray="6 4"':'')+' points="'+arr.map(p=>x(p.t).toFixed(1)+','+y(p[key]).toFixed(1)).join(' ')+'"/>'
+    +'<circle cx="'+x(arr[arr.length-1].t).toFixed(1)+'" cy="'+y(arr[arr.length-1][key]).toFixed(1)+'" r="4" fill="'+col+'"/>';
+  const grid=[hi,(hi+lo)/2,lo].map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" stroke="rgba(28,42,31,.1)"/><text x="'+(L-6)+'" y="'+(y(v)+4).toFixed(1)+'" text-anchor="end" font-size="10" font-weight="700" fill="#5f7262">'+v.toFixed(2)+'</text>').join('');
+  const dates='<text x="'+L+'" y="'+(H-6)+'" font-size="10" font-weight="700" fill="#5f7262">'+esc(plShortDate(t0))+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" font-weight="700" fill="#5f7262">'+esc(plShortDate(t1))+'</text>';
+  const label='Rating trend from '+plShortDate(t0)+' to '+plShortDate(t1)+(S.length>1?'. Singles from '+S[0].s.toFixed(3)+' to '+S[S.length-1].s.toFixed(3):'')+(D.length>1?'. Doubles from '+D[0].d.toFixed(3)+' to '+D[D.length-1].d.toFixed(3):'');
+  return '<div class="pl-chart"><div class="pl-legend">'+(S.length>1?'<span><i style="border-color:#0aa8a8"></i>Singles</span>':'')+(D.length>1?'<span><i class="d" style="border-color:#e0007a"></i>Doubles</span>':'')+'</div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">'+grid+line(S,'s','#0aa8a8',false)+line(D,'d','#e0007a',true)+dates+'</svg></div>';
+}
+function plHtml(p){
+  const st=p.standing, rec=p.record||{}, grp=p.group==='Queens'?'q':'k';
+  let h='<div class="pl-head"><span class="pl-name">'+esc(p.name)+'</span><span class="pl-group '+grp+'">'+esc(p.group)+'</span></div>'
+    +'<div class="pl-sub">Season '+esc(p.season)+'</div>';
+  h+='<div class="pl-sec"><h3>Season standing</h3>';
+  if(st){
+    const pct=rec.played?Math.round(rec.won/rec.played*100):null;
+    h+='<div class="pl-grid">'+plStat('#'+esc(st.rank)+' <small>of '+esc(st.of)+'</small>','Rank in '+esc(st.group))
+      +plStat(esc(st.points),'Points',esc(st.events)+' event'+(st.events===1?'':'s')+' played')
+      +plStat(esc(rec.won||0)+' <small>of '+esc(rec.played||0)+'</small>','Matches won',pct==null?'':pct+'% win rate')
+      +plStat(esc(st.singlesWon||0)+' <small>/</small> '+esc(st.doublesWon||0),'Singles / doubles wins',st.bonus?esc(st.bonus)+' bonus points':'')+'</div>';
+  } else h+='<div class="pl-empty">Standings are being updated. Check back soon.</div>';
+  h+='</div>';
+  const connected=p.rating&&p.rating.source==='dupr';
+  h+='<div class="pl-sec"><h3>DUPR rating<span class="pl-badge '+(connected?'ok':'self')+'">'+(connected?'Connected with DUPR':(p.rating&&p.rating.source?'Self-reported':'Not connected'))+'</span></h3>'+plRatingHtml(p.rating)+'</div>';
+  if(connected) h+='<div class="pl-sec"><h3>Rating trend</h3>'+plChart(p.trend)+'</div>';
+  h+='<div class="pl-sec"><h3>Recent matches<small>latest '+esc((p.recent||[]).length)+'</small></h3>';
+  if(!(p.recent||[]).length) h+='<div class="pl-empty">No completed matches yet this season.</div>';
+  else h+=p.recent.map(m=>{
+    const opp=(m.opponents||[]).join(' and ');
+    return '<div class="pl-match"><span class="pl-res '+(m.won?'w':'l')+'" aria-label="'+(m.won?'Won':'Lost')+'">'+(m.won?'W':'L')+'</span>'
+      +'<div><div class="pl-m1">'+esc(m.event)+'<span style="color:var(--muted);font-weight:700"> · '+esc(PL_STAGE[m.stage]||m.stage)+'</span></div>'
+      +'<div class="pl-m2">'+(m.partner?'With '+esc(m.partner)+', ':'')+'vs '+esc(opp)+'</div>'
+      +'<div class="pl-m2">Week '+esc(m.week)+(m.date?', '+esc(plShortDate(m.date+'T12:00:00+05:30')):'')+'</div></div>'
+      +'<span class="pl-sc">'+esc(m.for)+'-'+esc(m.against)+'</span></div>';
+  }).join('');
+  h+='</div>';
+  return h;
 }
 
 /* Real-time search — filters player rows in both Queens and Kings simultaneously */
@@ -2106,6 +2263,16 @@ loadPlayerDirectory();
     </div>
   </div>
   <div class="lb-drawer-body" id="wpDrawerBody"></div>
+</div>
+<!-- Player profile drawer -->
+<div class="lb-drawer-overlay" id="plDrawerOverlay" onclick="closePlayer()"></div>
+<div class="lb-drawer" id="plDrawer" role="dialog" aria-modal="true" aria-labelledby="plTitle">
+  <div class="lb-drawer-handle-bar"></div>
+  <div class="lb-drawer-topbar">
+    <span class="lb-drawer-title" id="plTitle">Player profile</span>
+    <button class="lb-drawer-close pl-close" id="plClose" type="button" onclick="closePlayer()">Close</button>
+  </div>
+  <div class="lb-drawer-body pl-body" id="plBody"></div>
 </div>
 </body>
 </html>
