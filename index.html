@@ -270,7 +270,7 @@ h1 .hl{color:var(--pink);}
   font-family:'Fredoka',sans-serif;font-weight:600;font-size:.9rem;color:var(--ink);}
 .lb-drawer-close{color:var(--muted);}
 .lb-drawer-close:hover,.wp-reload:hover{background:#fff;}
-.lb-drawer-body{overflow-y:auto;padding:18px 20px 40px;flex:1;-webkit-overflow-scrolling:touch;}
+.lb-drawer-body{overflow-y:auto;padding:18px 20px 40px;flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .lb-drawer-body .lb-cols{grid-template-columns:1fr;}
 .lb-drawer-body .lb-col h3{font-size:1.1rem;margin-top:8px;}
 .wp-topbar-right{display:flex;align-items:center;gap:8px;}
@@ -1403,11 +1403,14 @@ function openLbDrawer(){
   // Swipe-down to close
   const drawer = document.getElementById('lbDrawer');
   let _ty = 0;
-  drawer._tsStart = e => { _ty = e.touches[0].clientY; };
-  drawer._tsEnd = e => { if(e.changedTouches[0].clientY - _ty > 70) closeLbDrawer(); };
+  // Only a swipe that starts on the handle or title bar closes the tray. A drag inside the scrolling list
+  // is the person scrolling (scrolling up is a downward drag), so it must never close the tray.
+  drawer._tsStart = e => { _ty = swipeStartsInBody(e) ? null : e.touches[0].clientY; };
+  drawer._tsEnd = e => { if(_ty!==null && e.changedTouches[0].clientY - _ty > 70) closeLbDrawer(); };
   drawer.addEventListener('touchstart', drawer._tsStart, {passive:true});
   drawer.addEventListener('touchend', drawer._tsEnd, {passive:true});
 }
+function swipeStartsInBody(e){ const t=e.target; return !!(t && t.closest && t.closest('.lb-drawer-body')); }
 function closeLbDrawer(){
   const drawer = document.getElementById('lbDrawer');
   drawer.classList.remove('open');
@@ -1436,8 +1439,8 @@ async function openWhoPlaying(key){
 
   const drawer = document.getElementById('wpDrawer');
   let _ty = 0;
-  drawer._tsStart = e => { _ty = e.touches[0].clientY; };
-  drawer._tsEnd = e => { if(e.changedTouches[0].clientY - _ty > 70) closeWpDrawer(); };
+  drawer._tsStart = e => { _ty = swipeStartsInBody(e) ? null : e.touches[0].clientY; };
+  drawer._tsEnd = e => { if(_ty!==null && e.changedTouches[0].clientY - _ty > 70) closeWpDrawer(); };
   drawer.addEventListener('touchstart', drawer._tsStart, {passive:true});
   drawer.addEventListener('touchend', drawer._tsEnd, {passive:true});
 
@@ -1634,8 +1637,8 @@ function openPlayer(name,gender,fromEl){
   document.getElementById('plDrawerOverlay').classList.add('show');
   document.body.style.overflow='hidden';
   const drawer=document.getElementById('plDrawer'); let _ty=0;
-  drawer._tsStart=e=>{ _ty=e.touches[0].clientY; };
-  drawer._tsEnd=e=>{ if(e.changedTouches[0].clientY-_ty>70 && document.getElementById('plBody').scrollTop<=0) closePlayer(); };
+  drawer._tsStart=e=>{ _ty=(swipeStartsInBody(e)||(e.target.closest&&e.target.closest('#plBody')))?null:e.touches[0].clientY; };
+  drawer._tsEnd=e=>{ if(_ty!==null && e.changedTouches[0].clientY-_ty>70) closePlayer(); };
   drawer.addEventListener('touchstart',drawer._tsStart,{passive:true});
   drawer.addEventListener('touchend',drawer._tsEnd,{passive:true});
   setTimeout(()=>{ const c=document.getElementById('plClose'); if(c) c.focus(); },60);
