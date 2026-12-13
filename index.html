@@ -297,6 +297,7 @@ h1 .hl{color:var(--pink);}
 .lb-name{flex:1;min-width:0;}
 .lb-sub{display:block;font-weight:700;font-size:.72rem;line-height:1.3;color:var(--muted);margin-top:1px;}
 .lb-sub .mw{color:#c0451d;font-weight:800;}
+    .nw{white-space:nowrap}
 .lb-note{font-weight:700;font-size:.82rem;color:var(--muted);margin:-2px 0 12px;line-height:1.45;}
 .lb-pts{font-family:'Fredoka',sans-serif;font-weight:600;font-size:.88rem;color:var(--muted);white-space:nowrap;margin-left:6px;}
 .lb-sep{height:2px;background:linear-gradient(90deg,transparent,rgba(28,42,31,.14),transparent);padding:0 !important;border-bottom:none !important;margin:6px 0;pointer-events:none;}
@@ -1319,7 +1320,7 @@ function renderCards(){
 function lbNote(data){
   const parts=[];
   const all=(data.girls||[]).concat(data.boys||[]);
-  if(all.some(p=>p.missedPoints<0)) parts.push('Points shown include any deduction for missed weeks.');
+  if(all.some(p=>p.missedPoints<0)) parts.push('Points shown already have any lost points taken off.');
   if(Number(data.minWeeks)>0) parts.push(`A player needs ${Number(data.minWeeks)} weeks played to count for the cutoff.`);
   return parts.length ? `<div class="lb-note">${parts.join(' ')}</div>` : '';
 }
@@ -1342,6 +1343,7 @@ function renderLeaderboard(data){
     // With the HIVE rules on, the line sits after the last player who is in the cutoff (inCut);
     // players who have not played enough weeks yet stay in their points position with a note.
     const minW = Number(data.minWeeks)||0;
+    const hiveOn = minW>0 || (data.girls||[]).concat(data.boys||[]).some(p=>p.missedPoints<0);
     const buildList = (players, cutoff) => {
       if(!players.length) return '<div class="lb-empty">No rankings yet.</div>';
       let lastIn = -1;
@@ -1351,9 +1353,10 @@ function renderLeaderboard(data){
       const items = players.map((p,i)=>{
         const sep = i===sepAt ? '<li class="lb-sep" aria-hidden="true"></li>' : '';
         const subs = [];
-        if(p.missedPoints<0) subs.push(`<span class="mw">Missed weeks ${p.missedPoints}</span>`);
-        if(minW>0 && p.qualified===false && p.weeksToQualify>0) subs.push(`${p.weeksToQualify} more week${p.weeksToQualify===1?'':'s'} to qualify`);
-        const sub = subs.length ? `<small class="lb-sub">${subs.join(' · ')}</small>` : '';
+        if(minW>0 && p.qualified===false && p.weeksToQualify>0) subs.push(`<span class="nw">${p.weeksToQualify} more week${p.weeksToQualify===1?'':'s'} needed for DNL eligibility</span>`);
+        if(hiveOn && p.weeksSincePlayed>=1) subs.push(`<span class="nw">Last played: ${p.weeksSincePlayed} week${p.weeksSincePlayed===1?'':'s'} ago</span>`);
+        if(p.missedPoints<0) subs.push(`<span class="mw">Lost points: ${-p.missedPoints} point${p.missedPoints===-1?'':'s'}</span>`);
+        const sub = subs.length ? `<small class="lb-sub">${subs.join(', ')}</small>` : '';
         return sep+`<li data-name="${esc(p.name.toLowerCase())}" data-pname="${esc(p.name)}" data-pgender="${esc(p.gender||'')}" role="button" tabindex="0" onclick="openPlayerFromRow(this)" onkeydown="plKey(event,this)">
           <span class="lb-rank ${ri(i+1)}">${i+1}</span>
           <span class="lb-name"><span class="lb-nm">${esc(p.name)}</span>${sub}</span>
@@ -1711,8 +1714,10 @@ function plHtml(p){
       +plStat(esc(st.points),'Points',esc(st.events)+' event'+(st.events===1?'':'s')+' played')
       +plStat(esc(rec.won||0)+' <small>of '+esc(rec.played||0)+'</small>','Matches won',pct==null?'':pct+'% win rate')
       +plStat(esc(st.singlesWon||0)+' <small>/</small> '+esc(st.doublesWon||0),'Singles / doubles wins',st.bonus?esc(st.bonus)+' bonus points':'');
-    if(st.missedPoints<0) h+=plStat(esc(st.missedPoints),'Missed weeks',esc(st.missedWeeks)+' week'+(st.missedWeeks===1?'':'s')+' missed, already taken off your points');
-    if(st.minWeeks>0) h+=plStat(esc(st.weeksPlayed)+' <small>of '+esc(st.minWeeks)+'</small>','Weeks played',st.qualified?(st.inCut?'You are in the cutoff':'You qualify for the cutoff'):esc(st.weeksToQualify)+' more week'+(st.weeksToQualify===1?'':'s')+' to qualify');
+    const hiveOn=st.minWeeks>0||st.missedPoints<0;
+    if(st.minWeeks>0) h+=plStat(esc(st.weeksPlayed)+' <small>of '+esc(st.minWeeks)+'</small>','Weeks played',st.qualified?(st.inCut?'You are in the cutoff':'You qualify for DNL eligibility'):esc(st.weeksToQualify)+' more week'+(st.weeksToQualify===1?'':'s')+' needed for DNL eligibility');
+    if(hiveOn&&st.weeksSincePlayed!=null) h+=plStat(st.weeksSincePlayed===0?'Latest week':esc(st.weeksSincePlayed)+' <small>week'+(st.weeksSincePlayed===1?'':'s')+' ago</small>','Last played','');
+    if(st.missedPoints<0) h+=plStat(esc(-st.missedPoints)+' <small>point'+(st.missedPoints===-1?'':'s')+'</small>','Lost points',esc(st.missedWeeks)+' week'+(st.missedWeeks===1?'':'s')+' missed, already taken off your total');
     h+='</div>';
   } else h+='<div class="pl-empty">Standings are being updated. Check back soon.</div>';
   h+='</div>';
