@@ -294,7 +294,10 @@ h1 .hl{color:var(--pink);}
 .lb-list li:last-child{border-bottom:none;}
 .lb-rank{font-family:'Fredoka',sans-serif;font-weight:600;color:var(--muted);min-width:26px;text-align:right;font-size:.85rem;}
 .lb-rank.gold{color:#d4a017;}.lb-rank.silver{color:#8a8a8a;}.lb-rank.bronze{color:#b97b4a;}
-.lb-name{flex:1;}
+.lb-name{flex:1;min-width:0;}
+.lb-sub{display:block;font-weight:700;font-size:.72rem;line-height:1.3;color:var(--muted);margin-top:1px;}
+.lb-sub .mw{color:#c0451d;font-weight:800;}
+.lb-note{font-weight:700;font-size:.82rem;color:var(--muted);margin:-2px 0 12px;line-height:1.45;}
 .lb-pts{font-family:'Fredoka',sans-serif;font-weight:600;font-size:.88rem;color:var(--muted);white-space:nowrap;margin-left:6px;}
 .lb-sep{height:2px;background:linear-gradient(90deg,transparent,rgba(28,42,31,.14),transparent);padding:0 !important;border-bottom:none !important;margin:6px 0;pointer-events:none;}
 
@@ -302,7 +305,7 @@ h1 .hl{color:var(--pink);}
 .lb-list li[data-pname]{cursor:pointer;border-radius:10px;transition:background .12s ease;}
 .lb-list li[data-pname]:hover{background:rgba(255,255,255,.7);}
 .lb-list li[data-pname]:focus-visible,.pl-close:focus-visible,.pl-retry:focus-visible{outline:3px solid rgba(18,204,204,.6);outline-offset:2px;}
-.lb-list li[data-pname] .lb-name::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.55;vertical-align:1px;}
+.lb-list li[data-pname] .lb-nm::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);opacity:.55;vertical-align:1px;}
 .lb-tap-hint{font-weight:700;font-size:.82rem;color:var(--muted);margin:-4px 0 12px;}
 #plDrawerOverlay{z-index:100;}
 #plDrawer{z-index:101;}
@@ -1313,6 +1316,13 @@ function renderCards(){
 
 /* ── Leaderboard nav bar JS ── */
 
+function lbNote(data){
+  const parts=[];
+  const all=(data.girls||[]).concat(data.boys||[]);
+  if(all.some(p=>p.missedPoints<0)) parts.push('Points shown include any deduction for missed weeks.');
+  if(Number(data.minWeeks)>0) parts.push(`A player needs ${Number(data.minWeeks)} weeks played to count for the cutoff.`);
+  return parts.length ? `<div class="lb-note">${parts.join(' ')}</div>` : '';
+}
 function renderLeaderboard(data){
   const sec = document.getElementById('leaderboardSection');
   const wk  = lbWeek();
@@ -1328,14 +1338,25 @@ function renderLeaderboard(data){
     const ri = n => n===1?'gold':n===2?'silver':n===3?'bronze':'';
     const gc = data.girlsCutoff||12, bc = data.boysCutoff||36;
 
-    // Build a section list with rank, name, points and a separator at the cutoff
+    // Build a section list with rank, name, points and a separator at the cutoff.
+    // With the HIVE rules on, the line sits after the last player who is in the cutoff (inCut);
+    // players who have not played enough weeks yet stay in their points position with a note.
+    const minW = Number(data.minWeeks)||0;
     const buildList = (players, cutoff) => {
       if(!players.length) return '<div class="lb-empty">No rankings yet.</div>';
+      let lastIn = -1;
+      if(players.some(p=>typeof p.inCut==='boolean')) players.forEach((p,i)=>{ if(p.inCut) lastIn=i; });
+      else lastIn = cutoff-1;
+      const sepAt = (lastIn>=0 && lastIn+1<players.length) ? lastIn+1 : -1;
       const items = players.map((p,i)=>{
-        const sep = i===cutoff ? '<li class="lb-sep" aria-hidden="true"></li>' : '';
+        const sep = i===sepAt ? '<li class="lb-sep" aria-hidden="true"></li>' : '';
+        const subs = [];
+        if(p.missedPoints<0) subs.push(`<span class="mw">Missed weeks ${p.missedPoints}</span>`);
+        if(minW>0 && p.qualified===false && p.weeksToQualify>0) subs.push(`${p.weeksToQualify} more week${p.weeksToQualify===1?'':'s'} to qualify`);
+        const sub = subs.length ? `<small class="lb-sub">${subs.join(' · ')}</small>` : '';
         return sep+`<li data-name="${esc(p.name.toLowerCase())}" data-pname="${esc(p.name)}" data-pgender="${esc(p.gender||'')}" role="button" tabindex="0" onclick="openPlayerFromRow(this)" onkeydown="plKey(event,this)">
           <span class="lb-rank ${ri(i+1)}">${i+1}</span>
-          <span class="lb-name">${esc(p.name)}</span>
+          <span class="lb-name"><span class="lb-nm">${esc(p.name)}</span>${sub}</span>
           <span class="lb-pts">${p.points}</span>
         </li>`;
       }).join('');
@@ -1356,7 +1377,7 @@ function renderLeaderboard(data){
       <div class="lb-cta-pill">CLICK HERE TO VIEW YOUR RANK!</div>`;
     drawerContent = `<div class="lb-search-wrap">
       <input class="lb-search" type="text" placeholder="Search your name…" oninput="filterLbSearch(this.value)">
-    </div><div class="lb-tap-hint">Tap a name to see that player's profile.</div>${rankingsHtml}`;
+    </div><div class="lb-tap-hint">Tap a name to see that player's profile.</div>${lbNote(data)}${rankingsHtml}`;
   }
 
   const wkLabel = weekLabelFor(wk);
@@ -1689,7 +1710,10 @@ function plHtml(p){
     h+='<div class="pl-grid">'+plStat('#'+esc(st.rank)+' <small>of '+esc(st.of)+'</small>','Rank in '+esc(st.group))
       +plStat(esc(st.points),'Points',esc(st.events)+' event'+(st.events===1?'':'s')+' played')
       +plStat(esc(rec.won||0)+' <small>of '+esc(rec.played||0)+'</small>','Matches won',pct==null?'':pct+'% win rate')
-      +plStat(esc(st.singlesWon||0)+' <small>/</small> '+esc(st.doublesWon||0),'Singles / doubles wins',st.bonus?esc(st.bonus)+' bonus points':'')+'</div>';
+      +plStat(esc(st.singlesWon||0)+' <small>/</small> '+esc(st.doublesWon||0),'Singles / doubles wins',st.bonus?esc(st.bonus)+' bonus points':'');
+    if(st.missedPoints<0) h+=plStat(esc(st.missedPoints),'Missed weeks',esc(st.missedWeeks)+' week'+(st.missedWeeks===1?'':'s')+' missed, already taken off your points');
+    if(st.minWeeks>0) h+=plStat(esc(st.weeksPlayed)+' <small>of '+esc(st.minWeeks)+'</small>','Weeks played',st.qualified?(st.inCut?'You are in the cutoff':'You qualify for the cutoff'):esc(st.weeksToQualify)+' more week'+(st.weeksToQualify===1?'':'s')+' to qualify');
+    h+='</div>';
   } else h+='<div class="pl-empty">Standings are being updated. Check back soon.</div>';
   h+='</div>';
   const connected=p.rating&&p.rating.source==='dupr';
